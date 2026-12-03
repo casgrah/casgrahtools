@@ -214,6 +214,41 @@ a{color:inherit;text-decoration:none;}
 #formModal .fcard{border:none;border-radius:24px 24px 0 0;}
 button:disabled{opacity:.5;}
 #toast{z-index:600;}
+.shell{display:flex;align-items:flex-start;flex:1;}
+.tray{width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--navy);border-right:1px solid var(--border);align-self:stretch;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 24px);}
+.tray-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);}
+.traybtn{background:var(--card2);border:1px solid var(--border2);color:var(--ink);border-radius:10px;padding:9px 14px;font:500 13px 'DM Sans',sans-serif;cursor:pointer;}
+.tray .sval{font-size:26px;}
+.tray .filter-select{font-size:13px;padding:8px;}
+.tray .fbtns{flex-wrap:wrap;gap:6px;margin-top:6px;}
+.tray .fbtn{font-size:12px;padding:7px 8px;}
+.tray-shade{display:none;}
+#trayOpen{display:none;margin-bottom:12px;}
+.shell.closed .tray{display:none;}
+.shell.closed #trayOpen{display:inline-block;}
+.shell .main-layout{flex:1;min-width:0;max-width:1400px;margin:0 auto;padding:20px 24px calc(var(--nav-h) + var(--safe-b) + 24px);}
+.newbtn{display:block;max-width:420px;margin:0 auto 16px;}
+.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));align-items:start;}
+.olist .empty{grid-column:1/-1;}
+.oc{padding:20px;}
+.oc-top{font-size:17px;}
+.oc-meta{margin:10px 0 14px;font-size:12px;gap:8px;}
+.oc-item{font-size:14px;padding:5px 0;}
+.oc-foot{margin-top:14px;padding-top:14px;font-size:14px;}
+@media(max-width:800px){
+  .tray,.shell.closed .tray{display:flex;position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);overflow-y:auto;z-index:300;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s;padding-top:calc(env(safe-area-inset-top,0px) + 20px);}
+  .shell.drawer .tray{transform:none;visibility:visible;}
+  .shell.drawer .tray-shade{display:block;position:fixed;inset:0;background:rgba(5,10,12,.7);z-index:250;}
+  #trayOpen,.shell.closed #trayOpen{display:block;width:100%;}
+  .shell .main-layout{padding:14px 14px calc(var(--nav-h) + var(--safe-b) + 20px);}
+  .newbtn{max-width:none;}
+  .header{padding:12px 14px;gap:10px;}
+  .htext{min-width:0;}
+  .htext h1{font-size:20px;}
+  .htext p{font-size:10px;letter-spacing:1px;}
+  .hbtn{padding:7px 9px;font-size:12px;white-space:nowrap;}
+  .oc{padding:18px 16px;}
+}
 </style>
 </head>
 <body>
@@ -233,12 +268,10 @@ button:disabled{opacity:.5;}
     </div>
   </div>
   <div class="sync-bar"><div class="sdot" id="sdot"></div><span id="smsg">Connecting...</span></div>
-  <div class="statbar sbar6" style="grid-template-columns:repeat(6,1fr);">
-    <div class="scard"><div class="slabel">Revenue</div><div class="sval" id="totalRevenue">—</div></div>
-    <div class="scard"><div class="slabel">Expenses</div><div class="sval terra" id="totalExpenses">—</div></div>
-    <div class="scard"><div class="slabel">Profit</div><div class="sval success" id="totalProfit">—</div></div>
-    <div class="scard"><div class="slabel">Fees Paid</div><div class="sval warn" id="totalFees">—</div><div style="font-size:10px;color:var(--muted2);margin-top:2px;">Square processing</div></div>
-    <div class="scard"><div class="slabel">Shipping P&amp;L</div><div class="sval dim" id="shippingPL">—</div><div style="font-size:10px;color:var(--muted2);margin-top:2px;" id="shippingPLsub"></div></div>
+  <div class="shell" id="shell">
+  <div class="tray-shade" onclick="toggleTray()"></div>
+  <aside class="tray" id="tray" aria-label="Filters and totals">
+    <div class="tray-head"><span>Filters and totals</span><button class="traybtn" onclick="toggleTray()">✕ Hide</button></div>
     <div class="scard filter-card">
       <div class="slabel" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><span>Filter</span><button class="clr-f" onclick="clearFilters()">clear</button></div>
       <div style="display:flex;flex-direction:column;gap:5px;">
@@ -256,11 +289,18 @@ button:disabled{opacity:.5;}
         </div>
       </div>
     </div>
-  </div>
+    <div class="scard"><div class="slabel">Revenue</div><div class="sval" id="totalRevenue">—</div></div>
+    <div class="scard"><div class="slabel">Expenses</div><div class="sval terra" id="totalExpenses">—</div></div>
+    <div class="scard"><div class="slabel">Profit</div><div class="sval success" id="totalProfit">—</div></div>
+    <div class="scard"><div class="slabel">Fees Paid</div><div class="sval warn" id="totalFees">—</div><div style="font-size:10px;color:var(--muted2);margin-top:2px;">Square processing</div></div>
+    <div class="scard"><div class="slabel">Shipping P&amp;L</div><div class="sval dim" id="shippingPL">—</div><div style="font-size:10px;color:var(--muted2);margin-top:2px;" id="shippingPLsub"></div></div>
+  </aside>
   <div class="main-layout">
+    <button class="traybtn" id="trayOpen" onclick="toggleTray()">☰ Filters and totals</button>
     <button class="btn-full btn-teal newbtn" onclick="openNew()">+ New order</button>
     <div class="saved" id="savedBanner" role="status"></div>
     <div class="olist" id="ordersList"><div class="empty">Loading orders...</div></div>
+  </div>
   </div>
   <div class="modal-bg" id="formModal">
     <div class="modal">
@@ -688,6 +728,13 @@ async function syncFailed(e,msg){
 }
 
 // ── Open / edit ───────────────────────────────────────────────────────────────
+function toggleTray(){
+  const sh=document.getElementById('shell');
+  if(matchMedia('(max-width:800px)').matches){sh.classList.toggle('drawer');return;}
+  const closed=sh.classList.toggle('closed');
+  try{localStorage.setItem('cxc_tray',closed?'closed':'open');}catch(e){}
+}
+try{if(localStorage.getItem('cxc_tray')==='closed')document.getElementById('shell').classList.add('closed');}catch(e){}
 function openForm(){document.getElementById('formModal').classList.add('open');document.querySelector('#formModal .modal').scrollTop=0;}
 function closeForm(){document.getElementById('formModal').classList.remove('open');}
 function setFormMode(editing){
