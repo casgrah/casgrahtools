@@ -193,6 +193,27 @@ a{color:inherit;text-decoration:none;}
   .statbar{grid-template-columns:repeat(3,1fr)!important;}
 }
 
+.main-layout{display:block;max-width:720px;margin:0 auto;}
+.newbtn{margin-bottom:12px;}
+.saved{display:none;background:var(--success-pale);color:var(--success);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600;font-size:13px;}
+.olist{display:flex;flex-direction:column;gap:16px;overflow:visible;}
+.oc{background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:14px;}
+.oc.new{border:2px solid var(--success);}
+.oc-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600;}
+.oc-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px;font-size:11px;color:var(--muted);}
+.oc-item{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;}
+.oc details{margin-top:8px;font-size:12px;color:var(--muted);}
+.oc summary{cursor:pointer;color:var(--teal-light);padding:4px 0;}
+.oc-d{display:flex;justify-content:space-between;gap:10px;padding:3px 0;}
+.oc-note{font-size:12px;color:var(--muted);font-style:italic;margin-top:6px;}
+.oc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:13px;}
+.oc-btns{display:flex;gap:6px;}
+.oc-btns .btn{padding:8px 12px;}
+.btn-del{background:none;border:1px solid var(--terra-dim);color:var(--terra-light);}
+#formModal .modal{max-width:560px;margin:0 auto;padding:0 0 calc(var(--safe-b) + 24px);}
+#formModal .fcard{border:none;border-radius:24px 24px 0 0;}
+button:disabled{opacity:.5;}
+#toast{z-index:600;}
 </style>
 </head>
 <body>
@@ -237,12 +258,12 @@ a{color:inherit;text-decoration:none;}
     </div>
   </div>
   <div class="main-layout">
-    <div class="panel">
-      <div class="ph"><span class="ptitle">Orders</span><button class="expbtn" onclick="exportCSV()">↓ CSV</button></div>
-      <div class="lhdrs"><span>Item</span><span class="cr">Qty</span><span class="cr">Sale</span><span class="cr">Expense</span><span class="cr">Profit</span><span></span></div>
-      <div class="olist" id="ordersList"><div class="empty" style="padding:44px 20px;text-align:center;color:var(--muted)"><div style="font-size:44px;margin-bottom:10px">🦕</div><p>Loading orders...</p></div></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:14px;">
+    <button class="btn-full btn-teal newbtn" onclick="openNew()">+ New order</button>
+    <div class="saved" id="savedBanner" role="status"></div>
+    <div class="olist" id="ordersList"><div class="empty">Loading orders...</div></div>
+  </div>
+  <div class="modal-bg" id="formModal">
+    <div class="modal">
       <div class="fcard">
         <div class="fcard-h"><span class="fcard-t" id="formTitle">+ New Order</span><span class="fcard-b" id="formBadge" style="display:none">Editing</span></div>
         <div class="fbody">
@@ -279,13 +300,14 @@ a{color:inherit;text-decoration:none;}
             <div class="field"><label>Fulfillment</label><select id="fulfillStatus"><option value="complete">Complete</option><option value="pending">Pending</option></select></div>
           </div>
           <button class="btn-full btn-teal" id="submitBtn" onclick="submitOrder()">Save Order 🦕</button>
-          <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()" style="display:none">Cancel Edit</button>
+          <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">Cancel</button>
         </div>
       </div>
     </div>
   </div>
 </div>
-<nav class="bnav"><a href="index.html"><span class="ni">🏡</span><span class="nl">Home</span></a><a href="bills.html" class="active"><span class="ni">💰</span><span class="nl">Bills</span></a><a href="debt.html"><span class="ni">💸</span><span class="nl">Debt</span></a><a href="cxc.html"><span class="ni">🦕</span><span class="nl">CXC</span></a><a href="books.html"><span class="ni">🎧</span><span class="nl">Books</span></a><a href="plants.html"><span class="ni">🌱</span><span class="nl">Plants</span></a></nav>
+<div id="toast"></div>
+<nav class="bnav"><a href="index.html"><span class="ni">🏡</span><span class="nl">Home</span></a><a href="bills.html"><span class="ni">💰</span><span class="nl">Bills</span></a><a href="debt.html"><span class="ni">💸</span><span class="nl">Debt</span></a><a href="cxc.html" class="active"><span class="ni">🦕</span><span class="nl">CXC</span></a><a href="books.html"><span class="ni">🎧</span><span class="nl">Books</span></a><a href="plants.html"><span class="ni">🌱</span><span class="nl">Plants</span></a></nav>
 <script>
 
 const CLIENT_ID = '1049044356656-ecjtelk23gknpf1hc7kp3jt2kue56mlg.apps.googleusercontent.com';
@@ -338,7 +360,9 @@ async function sheetsPut(range, values, sid) {
   return fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,{method:'PUT',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:JSON.stringify({range,majorDimension:'ROWS',values})});
 }
 async function sheetsAppend(range, values, sid) {
-  return fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:JSON.stringify({range,majorDimension:'ROWS',values})});
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:JSON.stringify({range,majorDimension:'ROWS',values})});
+  if(!r.ok) throw new Error(r.status);
+  return r;
 }
 async function sheetsClear(range, sid) {
   return fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(range)}:clear`,{method:'POST',headers:{Authorization:`Bearer ${accessToken}`}});
@@ -501,47 +525,49 @@ async function loadOrders() {
 }
 
 async function saveNewOrder(order) {
+  await cxcAppend(`${SHEET_NAME}!A2:N`, ordersToRows([order]));
+}
+
+async function sheetsBatch(requests) {
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${CXC_SID}:batchUpdate`,{method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},body:JSON.stringify({requests})});
+  if(!r.ok) throw new Error(r.status);
+}
+async function ordersSheetId() {
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${CXC_SID}?fields=sheets.properties`,{headers:{Authorization:`Bearer ${accessToken}`}});
+  if(!r.ok) throw new Error(r.status);
+  return (await r.json()).sheets.find(s=>s.properties.title===SHEET_NAME).properties.sheetId;
+}
+const sig = o => JSON.stringify([o.id,o.customer,o.date,o.payStatus,o.fulfillStatus,o.procFee,o.items.map(i=>[i.name,i.qty,i.unitPrice,i.expense])]);
+
+// Finds the exact rows of one order, even when two orders share a number.
+async function findBlock(order) {
+  const nth = orders.filter(o=>o.id===order.id).indexOf(order);
+  const rows = await cxcGet(`${SHEET_NAME}!A2:N`);
+  const starts = rows.map((r,i)=>r[0]?.trim()===order.id && r[9]?.trim() ? i : -1).filter(i=>i>=0);
+  const start = starts[nth];
+  if (start===undefined) throw new Error('changed');
+  let end = start;
+  for (let j=start+1; j<rows.length && !rows[j][0]?.trim(); j++) if (rows[j][9]?.trim()) end=j;
+  const found = rowsToOrders(rows.slice(start,end+1).map(r=>Array.from({length:14},(_,k)=>r[k]??'')))[0];
+  if (!found || sig(found)!==sig(order)) throw new Error('changed');
+  return { first:start+1, count:end-start+1 };   // zero-based sheet row index
+}
+
+async function updateOrderInSheet(oldOrder, order) {
+  const {first,count} = await findBlock(oldOrder);
   const rows = ordersToRows([order]);
-  await cxcAppend(`${SHEET_NAME}!A2:M`, rows);
+  const sheetId = await ordersSheetId();
+  const range = (a,b)=>({sheetId,dimension:'ROWS',startIndex:a,endIndex:b});
+  if (rows.length>count) await sheetsBatch([{insertDimension:{range:range(first+count,first+rows.length),inheritFromBefore:true}}]);
+  const r = await cxcPut(`${SHEET_NAME}!A${first+1}:N${first+rows.length}`, rows);
+  if (!r.ok) throw new Error(r.status);
+  if (rows.length<count) await sheetsBatch([{deleteDimension:{range:range(first+rows.length,first+count)}}]);
 }
 
-async function updateOrderInSheet(order) {
-  try {
-    const allRows = await cxcGet(`${SHEET_NAME}!A2:N1000`);
-    let startRow = -1, rowCount = 0;
-    for (let i = 0; i < allRows.length; i++) {
-      if (allRows[i][0]?.trim() === order.id) {
-        startRow = i + 2;
-        rowCount = 1;
-        for (let j = i + 1; j < allRows.length; j++) {
-          if (!allRows[j][0]?.trim()) rowCount++;
-          else break;
-        }
-        break;
-      }
-    }
-    if (startRow < 0) { await saveNewOrder(order); return; }
-    const newRows = ordersToRows([order]);
-    // Clear old rows then write new — use N to cover proc fee column
-    await cxcClear(`${SHEET_NAME}!A${startRow}:N${startRow + rowCount - 1}`);
-    await cxcPut(`${SHEET_NAME}!A${startRow}:N${startRow + newRows.length - 1}`, newRows);
-  } catch(e) { console.error('update failed', e); throw e; }
-}
-
-async function deleteOrderFromSheet(orderId) {
-  const allRows = await cxcGet(`${SHEET_NAME}!A2:M1000`);
-  let startRow = -1, rowCount = 0;
-  for (let i = 0; i < allRows.length; i++) {
-    if (allRows[i][0]?.trim() === orderId) {
-      startRow = i + 2; rowCount = 0;
-      for (let j = i; j < allRows.length; j++) {
-        if (j === i || !allRows[j][0]?.trim()) rowCount++;
-        else break;
-      }
-      break;
-    }
-  }
-  if (startRow > 0) await cxcClear(`${SHEET_NAME}!A${startRow}:N${startRow + rowCount - 1}`);
+async function deleteOrderFromSheet(order) {
+  const {first,count} = await findBlock(order);
+  const sheetId = await ordersSheetId();
+  await sheetsBatch([{deleteDimension:{range:{sheetId,dimension:'ROWS',startIndex:first,endIndex:first+count}}}]);
 }
 
 // ── Default seed data ─────────────────────────────────────────────────────────
@@ -605,12 +631,15 @@ function getFiltered() {
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
+let newOrderRef = null;
+const esc = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const orderNum = o => parseInt((String(o.id).match(/\d+/)||[0])[0],10);
+
 function render() {
   buildFilters();
   const filtered = getFiltered();
-  let rev=0,exp=0,prof=0,sc=0,sk=0;
-  for(const o of filtered) { const c=calcOrder(o); rev+=c.totalSale; exp+=c.totalExp; prof+=c.profit; sc+=c.shipCharged; sk+=c.shipCost; }
-  let fees=0; for(const o of filtered){fees+=(o.procFee||0);}
+  let rev=0,exp=0,prof=0,sc=0,sk=0,fees=0;
+  for(const o of filtered) { const c=calcOrder(o); rev+=c.totalSale; exp+=c.totalExp; prof+=c.profit; sc+=c.shipCharged; sk+=c.shipCost; fees+=c.procFee; }
   document.getElementById('totalRevenue').textContent=fmt(rev);
   document.getElementById('totalExpenses').textContent=fmt(exp);
   document.getElementById('totalProfit').textContent=fmt(prof);
@@ -620,91 +649,66 @@ function render() {
   else{plEl.textContent=fmtSign(snet);plEl.className='sval '+(snet>=0?'success':'terra');plSub.textContent=fmt(sc)+' charged · '+fmt(sk)+' cost';}
 
   const list=document.getElementById('ordersList');
-  if(!filtered.length){list.innerHTML='<div class="empty"><div style="font-size:44px;margin-bottom:10px">🦕</div><p>No orders match your filters.</p></div>';return;}
-  const DL={shipped:'🚚 Shipped',hand:'🤝 Hand Delivered',tbd:'⏳ TBD'};
+  if(!filtered.length){list.innerHTML='<div class="empty"><div style="font-size:44px;margin-bottom:10px">🦕</div><p>No orders to show.</p></div>';return;}
+  const DL={shipped:'🚚 Shipped',hand:'🤝 Hand delivered',tbd:'⏳ Delivery TBD'};
   const DC={shipped:'db-ship',hand:'db-hand',tbd:'db-tbd'};
-  list.innerHTML=filtered.map(order=>{
-    const ri=orders.indexOf(order); const c=calcOrder(order); const dm=order.deliveryMethod||'tbd';
-    const isEditing=editingIdx===ri;
-    const fc=order.fulfillStatus==='complete'?'os-ok':'os-pend';
-    const ft=order.fulfillStatus==='complete'?'Complete':'Pending';
-    const itemRows=order.items.map(item=>{
-      const sale=(item.qty||1)*(item.unitPrice||0); const profit=item.expense!=null?sale-item.expense:null;
-      return`<div class="li"><span class="iname">${item.name||'Item'}</span><span class="inum">${item.qty||1}</span><span class="inum">${fmt(sale)}</span><span class="inum">${item.expense!=null?fmt(item.expense):'<span class=\'tbd\'>TBD</span>'}</span><span class="iprofit">${profit!=null?fmt(profit):'<span class=\'tbd\'>TBD</span>'}</span><span></span></div>`;
-    }).join('');
-    let shipRow='';
-    if(dm==='hand')shipRow=`<div class="sdr"><span class="sdl">Delivery:</span><span class="dbadge db-hand">🤝 Hand delivered — no shipping</span></div>`;
-    else if(dm==='tbd')shipRow=`<div class="sdr"><span class="sdl">Delivery:</span><span class="tbd">TBD</span></div>`;
-    else if(c.shipCharged||c.shipCost){const net=c.shipCharged-c.shipCost;shipRow=`<div class="sdr"><span class="sdl">🚚 Ship:</span><span class="sdl">Charged</span><span class="sdv sv-ch">${c.shipCharged?fmt(c.shipCharged):'—'}</span><span class="sdl">Cost</span><span class="sdv sv-co">${c.shipCost?fmt(c.shipCost):'—'}</span><span class="sdl">Net</span><span class="sdv ${net>=0?'sv-np':'sv-nn'}">${fmtSign(net)}</span></div>`;}
-    else if(dm==='shipped')shipRow=`<div class="sdr"><span class="sdl">🚚 Shipped —</span><span class="tbd">shipping details TBD</span></div>`;
-    return`<div class="ogroup" id="og-${ri}" style="${isEditing?'outline:2px solid var(--terra);outline-offset:-2px;':''}">
-      <div class="oghdr" onclick="toggleGroup(${ri})">
-        <span class="oid">${order.id}</span>
-        <span class="ocust">${order.customer}</span>
-        <span class="dbadge ${DC[dm]}">${DL[dm]}</span>
-        <span class="odate">${order.date}</span>
-        <span class="ostatus ${fc}">${ft}</span>
-        <span class="chev open" id="chev-${ri}">▾</span>
-      </div>
-      <div id="group-body-${ri}">
-        ${itemRows}${shipRow}
-        <div class="osub">
-          ${order.notes?`<span class="onote">${order.notes}</span>`:''}
-          ${c.procFee>0?`<span class="si"><span class="sl">💳 Fee:</span><span class="sv" style="color:var(--warn)">${fmt(c.procFee)}</span></span>`:''}
-          <span class="si"><span class="sl">Sale:</span><span class="sv">${fmt(c.totalSale)}</span></span>
-          <span class="si"><span class="sl">Exp:</span><span class="sv" style="color:var(--terra)">${fmt(c.totalExp)}</span></span>
-          <span class="si"><span class="sl">Profit:</span><span class="sv" style="color:var(--success)">${fmt(c.profit)}</span></span>
-          <span class="si"><span class="sl">Margin:</span><span class="sv">${pct(c.margin)}</span></span>
-          <span class="racts">
-            <button class="ibtn" onclick="event.stopPropagation();startEdit(${ri})" title="Edit">✏️</button>
-            <button class="ibtn" onclick="event.stopPropagation();deleteOrder(${ri})" title="Delete">✕</button>
-          </span>
-        </div>
-      </div>
+  const count={}; orders.forEach(o=>count[o.id]=(count[o.id]||0)+1);
+  const sorted=[...filtered].sort((a,b)=>(b===newOrderRef)-(a===newOrderRef) || String(b.date).localeCompare(String(a.date)) || orderNum(b)-orderNum(a));
+  const tbd='<span class="tbd">TBD</span>';
+  list.innerHTML=sorted.map(o=>{
+    const ri=orders.indexOf(o), c=calcOrder(o), dm=o.deliveryMethod||'tbd', done=o.fulfillStatus==='complete', paid=o.payStatus!=='pending';
+    const items=o.items.map(i=>`<div class="oc-item"><span>${i.qty||1} × ${esc(i.name)}</span><span>${fmt((i.qty||1)*(i.unitPrice||0))}</span></div>`).join('');
+    const detail=o.items.map(i=>{const sale=(i.qty||1)*(i.unitPrice||0);return `<div class="oc-d"><span>${esc(i.name)}</span><span>Expense ${i.expense!=null?fmt(i.expense):tbd} · Profit ${i.expense!=null?fmt(sale-i.expense):tbd}</span></div>`;}).join('');
+    const ship=dm==='shipped'?`<div class="oc-d"><span>Shipping</span><span>Charged ${c.shipCharged?fmt(c.shipCharged):'—'} · Cost ${c.shipCost?fmt(c.shipCost):'—'} · Net ${fmtSign(c.shipNet)}</span></div>`:'';
+    return `<div class="oc${o===newOrderRef?' new':''}">
+      <div class="oc-top"><span>${esc(o.id)} · ${esc(o.customer)}</span><span>${fmt(c.totalSale)}</span></div>
+      <div class="oc-meta"><span>${esc(o.date)}</span><span class="dbadge ${DC[dm]||'db-tbd'}">${DL[dm]||DL.tbd}</span><span class="ostatus ${paid?'os-ok':'os-pend'}">${paid?'Paid':'Unpaid'}</span><span class="ostatus ${done?'os-ok':'os-pend'}">${done?'Complete':'To do'}</span>${count[o.id]>1?'<span class="ostatus os-pend">Duplicate number</span>':''}</div>
+      ${items}
+      ${o.notes?`<div class="oc-note">${esc(o.notes)}</div>`:''}
+      <details><summary>Details</summary>${detail}${ship}<div class="oc-d"><span>Processing fee</span><span>${fmt(c.procFee)}</span></div><div class="oc-d"><span>Total expense</span><span>${fmt(c.totalExp)}</span></div><div class="oc-d"><span>Margin</span><span>${pct(c.margin)}</span></div></details>
+      <div class="oc-foot"><span>Profit <b style="color:var(--success)">${fmt(c.profit)}</b></span><span class="oc-btns"><button class="btn btn-ghost" onclick="startEdit(${ri})">✏️ Edit</button><button class="btn btn-del" onclick="deleteOrder(${ri})">Delete</button></span></div>
     </div>`;
   }).join('');
 }
 
-function toggleGroup(idx){const b=document.getElementById(`group-body-${idx}`),c=document.getElementById(`chev-${idx}`);if(!b)return;const h=b.style.display==='none';b.style.display=h?'':'none';if(c)c.classList.toggle('open',h);}
-
+let busy=false;
 async function deleteOrder(idx) {
-  if(editingIdx===idx)cancelEdit();
-  if(!confirm(`Delete order ${orders[idx].id}?`))return;
-  const id=orders[idx].id;
-  orders.splice(idx,1);
-  render();
-  setSyncStatus('syncing','Saving...');
-  try{await deleteOrderFromSheet(id);setSyncStatus('synced',`Synced · ${orders.length} orders`);toast('Order deleted');}
-  catch(e){setSyncStatus('error','Sync error');toast('Delete failed');}
+  const o=orders[idx];
+  if(busy||!confirm(`Delete order ${o.id} for ${o.customer} (${o.date}, ${fmt(calcOrder(o).totalSale)})?`))return;
+  busy=true; setSyncStatus('syncing','Deleting...');
+  try{await deleteOrderFromSheet(o);await loadOrders();render();toast('Order deleted');}
+  catch(e){await syncFailed(e,'Delete failed');}
+  finally{busy=false;}
+}
+async function syncFailed(e,msg){
+  console.error(e);
+  await loadOrders(); render();
+  setSyncStatus('error',msg);
+  toast(e.message==='changed'?'The sheet changed. List reloaded, please try again.':msg+'. Check the list before retrying.');
 }
 
-// ── Edit ──────────────────────────────────────────────────────────────────────
+// ── Open / edit ───────────────────────────────────────────────────────────────
+function openForm(){document.getElementById('formModal').classList.add('open');document.querySelector('#formModal .modal').scrollTop=0;}
+function closeForm(){document.getElementById('formModal').classList.remove('open');}
+function setFormMode(editing){
+  document.getElementById('formTitle').textContent=editing?'✏️ Edit Order':'+ New Order';
+  document.getElementById('formBadge').style.display=editing?'':'none';
+  document.getElementById('submitBtn').textContent=editing?'Update Order 🦕':'Save Order 🦕';
+}
+function openNew(){editingIdx=null;setFormMode(false);resetForm();openForm();}
 function startEdit(idx) {
   editingIdx=idx; const o=orders[idx];
-  document.getElementById('formTitle').textContent='✏️ Edit Order';
-  document.getElementById('formBadge').style.display='';
-  document.getElementById('submitBtn').textContent='Update Order 🦕';
-  document.getElementById('cancelBtn').style.display='';
-  document.getElementById('orderId').value=o.id;
-  document.getElementById('customer').value=o.customer;
-  document.getElementById('orderDate').value=o.date;
-  document.getElementById('notes').value=o.notes||'';
-  document.getElementById('procFee').value=o.procFee!=null?o.procFee:'';
-  document.getElementById('payStatus').value=o.payStatus||'paid';
-  document.getElementById('fulfillStatus').value=o.fulfillStatus||'complete';
-  document.getElementById('deliveryMethod').value=o.deliveryMethod||'tbd';
+  setFormMode(true);
+  const set=(id,v)=>document.getElementById(id).value=v;
+  set('orderId',o.id); set('customer',o.customer); set('orderDate',o.date); set('notes',o.notes||''); set('procFee',o.procFee??'');
+  set('payStatus',o.payStatus||'paid'); set('fulfillStatus',o.fulfillStatus||'complete'); set('deliveryMethod',o.deliveryMethod||'tbd');
   updateShipFields();
-  setTimeout(()=>{
-    const sc=document.getElementById('shipCharged'),sk=document.getElementById('shipCost');
-    if(sc&&o.shipCharged!=null)sc.value=o.shipCharged;
-    if(sk&&o.shipCost!=null)sk.value=o.shipCost;
-  },10);
+  if(document.getElementById('shipCharged')){set('shipCharged',o.shipCharged??'');set('shipCost',o.shipCost??'');}
   document.getElementById('lineItemsContainer').innerHTML=''; lineCount=0;
-  for(const item of o.items) addLineItem(item.name,item.qty,item.unitPrice,item.expense!=null?item.expense:'');
-  document.querySelector('.fcard').scrollIntoView({behavior:'smooth'});
-  render();
+  for(const item of o.items) addLineItem(item.name,item.qty,item.unitPrice,item.expense??'');
+  openForm();
 }
-function cancelEdit(){editingIdx=null;document.getElementById('formTitle').textContent='+ New Order';document.getElementById('formBadge').style.display='none';document.getElementById('submitBtn').textContent='Save Order 🦕';document.getElementById('cancelBtn').style.display='none';resetForm();render();}
+function cancelEdit(){if(busy)return;editingIdx=null;closeForm();}
 
 // ── Form ──────────────────────────────────────────────────────────────────────
 function updateShipFields(){
@@ -716,7 +720,7 @@ function addLineItem(name='',qty='',price='',expense=''){
   lineCount++; const id=`li-${lineCount}`; const div=document.createElement('div');
   div.className='lif'; div.id=id;
   const first=document.getElementById('lineItemsContainer').children.length===0;
-div.innerHTML=`<div class="field">${first?'<label>Item</label>':''}<input type="text" placeholder="Item name" value="${name}" class="li-name"></div><div class="field">${first?'<label>Qty</label>':''}<input type="number" placeholder="1" value="${qty}" min="1" class="li-qty" style="text-align:center"></div><div class="field">${first?'<label>Price</label>':''}<input type="number" placeholder="0.00" value="${price}" step="0.01" min="0" class="li-price"></div><div class="field">${first?'<label>Expense</label>':''}<input type="number" placeholder="0.00" value="${expense}" step="0.01" min="0" class="li-expense"></div>${lineCount>1?`<button class="rml" onclick="removeLine('${id}')">✕</button>`:'<span></span>'}`;  document.getElementById('lineItemsContainer').appendChild(div);
+div.innerHTML=`<div class="field">${first?'<label>Item</label>':''}<input type="text" placeholder="Item name" value="${esc(name)}" class="li-name"></div><div class="field">${first?'<label>Qty</label>':''}<input type="number" placeholder="1" value="${qty}" min="1" class="li-qty" style="text-align:center"></div><div class="field">${first?'<label>Price</label>':''}<input type="number" placeholder="0.00" value="${price}" step="0.01" min="0" class="li-price"></div><div class="field">${first?'<label>Expense</label>':''}<input type="number" placeholder="0.00" value="${expense}" step="0.01" min="0" class="li-expense"></div>${lineCount>1?`<button class="rml" onclick="removeLine('${id}')">✕</button>`:'<span></span>'}`;  document.getElementById('lineItemsContainer').appendChild(div);
 }
 function removeLine(id){const el=document.getElementById(id);if(el)el.remove();}
 function resetForm(){
@@ -728,38 +732,43 @@ function resetForm(){
 }
 
 async function submitOrder(){
+  if(busy)return;
   const customer=document.getElementById('customer').value.trim();
   if(!customer){toast('Please enter a customer name.');return;}
-  const lineEls=document.querySelectorAll('#lineItemsContainer .lif');
   const items=[];
-  for(const el of lineEls){
+  for(const el of document.querySelectorAll('#lineItemsContainer .lif')){
     const name=el.querySelector('.li-name').value.trim();
     if(!name)continue;
     const expVal=el.querySelector('.li-expense').value;
     items.push({name,qty:parseInt(el.querySelector('.li-qty').value)||1,unitPrice:parseFloat(el.querySelector('.li-price').value)||0,expense:expVal!==''?parseFloat(expVal):null});
   }
   if(!items.length){toast('Please add at least one item.');return;}
-  const dm=document.getElementById('deliveryMethod').value;
-  const scEl=document.getElementById('shipCharged'), skEl=document.getElementById('shipCost');
-  const entry={
-    id:document.getElementById('orderId').value.trim()||(editingIdx!==null?orders[editingIdx].id:'ORD-'+String(orders.length+1).padStart(3,'0')),
-    customer,date:document.getElementById('orderDate').value,items,
-    deliveryMethod:dm,
-    shipCharged:scEl&&scEl.value!==''?parseFloat(scEl.value):null,
-    shipCost:skEl&&skEl.value!==''?parseFloat(skEl.value):null,
-    notes:document.getElementById('notes').value,
-    procFee:document.getElementById('procFee').value!==''?parseFloat(document.getElementById('procFee').value):null,
-    payStatus:document.getElementById('payStatus').value,
-    fulfillStatus:document.getElementById('fulfillStatus').value
-  };
+  const val=id=>document.getElementById(id)?.value??'';
+  const num=id=>val(id)!==''?parseFloat(val(id)):null;
+  const old=editingIdx!==null?orders[editingIdx]:null;
+  const typed=val('orderId').trim();
+  const btn=document.getElementById('submitBtn');
+  busy=true; btn.disabled=true; btn.textContent='Saving...';
   setSyncStatus('syncing','Saving...');
   try{
-    if(editingIdx!==null){orders[editingIdx]=entry;await updateOrderInSheet(entry);}
-    else{orders.push(entry);await saveNewOrder(entry);}
-    setSyncStatus('synced',`Synced · ${orders.length} orders`);
-    toast(editingIdx!==null?'Order updated!':'Order saved!');
-    editingIdx=null; cancelEdit();
-  }catch(e){setSyncStatus('error','Sync error — changes saved locally');toast('Sync failed, try again');console.error(e);}
+    let id=typed||old?.id;
+    if(!old){
+      // fresh read so the number accounts for anything changed elsewhere
+      orders=rowsToOrders(await cxcGet(`${SHEET_NAME}!A2:N`));
+      if(!id) id='ORD-'+String(Math.max(0,...orders.map(orderNum))+1).padStart(3,'0');
+    }
+    if((!old||id!==old.id) && orders.some(o=>o!==old&&o.id===id)){toast(id+' is already used. Change or clear the Order ID.');setSyncStatus('synced','Not saved');return;}
+    const entry={id,customer,date:val('orderDate'),items,deliveryMethod:val('deliveryMethod'),shipCharged:num('shipCharged'),shipCost:num('shipCost'),notes:val('notes'),procFee:num('procFee'),payStatus:val('payStatus'),fulfillStatus:val('fulfillStatus')};
+    if(old) await updateOrderInSheet(old,entry); else await saveNewOrder(entry);
+    await loadOrders();
+    newOrderRef=[...orders].reverse().find(o=>o.id===id)||null;
+    editingIdx=null; closeForm(); clearFilters();
+    const b=document.getElementById('savedBanner');
+    b.textContent=`✓ ${old?'Updated':'Saved'} ${id} for ${customer}`; b.style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+    clearTimeout(b._t); b._t=setTimeout(()=>{b.style.display='none';},8000);
+  }catch(e){editingIdx=null; closeForm(); await syncFailed(e,'Save failed');}
+  finally{busy=false; btn.disabled=false; btn.textContent=editingIdx!==null?'Update Order 🦕':'Save Order 🦕';}
 }
 
 function exportCSV(){
